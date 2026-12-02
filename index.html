@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>London Christmas Market - Scène Interactive</title>
+  <style>
+    :root {
+      /* Palette typiquement britannique */
+      --uk-navy: #012169;
+      --uk-navy-deep: #061229;
+      --uk-slate: #1a3254;
+      --uk-crimson: #c8102e;
+      --uk-crimson-dark: #8c091e;
+      --uk-white: #f7f9fc;
+      --uk-gold: #e5b80b;
+      --uk-gold-light: #ffe066;
+      --wood-dark: #3e2312;
+      --wood-light: #754626;
+      --stall-interior: #2b1308;
+      --snow: #eef4fa;
+      --cab-black: #171a21;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--uk-navy-deep);
+      color: var(--uk-white);
+      overflow: hidden;
+      height: 100vh;
+      user-select: none;
+    }
+
+    /* Barre supérieure */
+    .hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(1, 33, 105, 0.85);
+      backdrop-filter: blur(6px);
+      border-bottom: 2px solid var(--uk-crimson);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+      z-index: 100;
+    }
+
+    .hud h1 {
+      font-size: 1.2rem;
+      letter-spacing: 0.5px;
+      color: var(--uk-white);
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: var(--uk-crimson);
+      color: var(--uk-white);
+      border: 1px solid var(--uk-gold);
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    button:hover {
+      background: #e01536;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    /* Scène principale */
+    .scene {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      background: linear-gradient(
+        to bottom,
+        var(--uk-navy-deep),
+        var(--uk-navy) 55%,
+        var(--uk-slate) 85%
+      );
+      overflow: hidden;
+    }
+
+    .moon {
+      position: absolute;
+      top: 80px;
+      right: 12%;
+      width: 65px;
+      height: 65px;
+      border-radius: 50%;
+      background: var(--uk-gold-light);
+      box-shadow: 0 0 35px rgba(229, 184, 11, 0.55);
+    }
+
+    .interactive {
+      cursor: pointer;
+      transition: transform 0.25s ease, filter 0.25s ease;
+    }
+
+    .interactive:hover {
+      transform: translateY(-4px);
+      filter: brightness(1.12);
+    }
+
+    /* Arrière-plan : Big Ben & Grande Roue */
+    .skyline {
+      position: absolute;
+      bottom: 90px;
+      width: 100%;
+      height: 420px;
+      pointer-events: none;
+    }
+
+    .skyline .interactive {
+      pointer-events: auto;
+    }
+
+    /* Big Ben */
+    .big-ben {
+      position: absolute;
+      left: 5%;
+      bottom: 0;
+      width: 74px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .spire {
+      width: 0;
+      height: 0;
+      border-left: 26px solid transparent;
+      border-right: 26px solid transparent;
+      border-bottom: 55px solid var(--uk-gold);
+    }
+
+    .belfry {
+      width: 56px;
+      height: 30px;
+      background: #8b6834;
+      border: 2px solid var(--uk-gold);
+    }
+
+    .clock-face {
+      width: 74px;
+      height: 74px;
+      background: #9e763b;
+      border: 4px solid var(--uk-gold);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    .clock-face::before {
+      content: '';
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--uk-white);
+      border: 3px solid var(--uk-navy);
+      box-shadow: 0 0 18px rgba(255, 224, 102, 0.75);
+    }
+
+    .hand {
+      position: absolute;
+      background: var(--uk-navy);
+      transform-origin: bottom center;
+      bottom: 50%;
+    }
+
+    .hand.hour {
+      width: 3px;
+      height: 14px;
+      transform: rotate(30deg);
+    }
+
+    .hand.minute {
+      width: 2px;
+      height: 20px;
+      animation: tick 60s linear infinite;
+    }
+
+    @keyframes tick {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .tower-body {
+      width: 64px;
+      height: 210px;
+      background: repeating-linear-gradient(
+        to right,
+        #9b7748,
+        #9b7748 10px,
+        #7d5c34 10px,
+        #7d5c34 16px
+      );
+      border-top: 3px solid var(--uk-gold);
+    }
+
+    /* Grande Roue */
+    .ferris-wheel {
+      position: absolute;
+      right: 8%;
+      bottom: 20px;
+      width: 240px;
+      height: 240px;
+    }
+
+    .wheel-rim {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 6px solid rgba(247, 249, 252, 0.65);
+      box-shadow: 0 0 25px rgba(229, 184, 11, 0.35);
+      position: relative;
+      animation: spin 35s linear infinite;
+    }
+
+    .capsule {
+      position: absolute;
+      width: 14px;
+      height: 18px;
+      background: var(--uk-white);
+      border: 2px solid var(--uk-crimson);
+      border-radius: 6px;
+      box-shadow: 0 0 10px rgba(255, 224, 102, 0.8);
+      transform: translate(-50%, -50%);
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .wheel-stand {
+      position: absolute;
+      bottom: -25px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 120px;
+      height: 130px;
+      border-left: 6px solid #3c5a8a;
+      border-right: 6px solid #3c5a8a;
+    }
+
+    /* Plan intermédiaire : Sapin, Cabine Rouge, Boîte aux lettres & Panneau */
+    .midground {
+      position: absolute;
+      bottom: 88px;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 0 16%;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .midground .interactive {
+      pointer-events: auto;
+    }
+
+    .street-cluster {
+      display: flex;
+      align-items: flex-end;
+      gap: 14px;
+    }
+
+    /* Sapin de Trafalgar */
+    .trafalgar-tree {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .star {
+      color: var(--uk-gold-light);
+      font-size: 1.8rem;
+      text-shadow: 0 0 15px var(--uk-gold);
+      margin-bottom: -8px;
+      z-index: 2;
+    }
+
+    .tree-tier {
+      width: 0;
+      height: 0;
+      border-left: solid transparent;
+      border-right: solid transparent;
+      border-bottom: solid #14472b;
+      position: relative;
+    }
+
+    .tier-1 { border-left-width: 35px; border-right-width: 35px; border-bottom-width: 55px; }
+    .tier-2 { border-left-width: 50px; border-right-width: 50px; border-bottom-width: 70px; margin-top: -22px; }
+    .tier-3 { border-left-width: 65px; border-right-width: 65px; border-bottom-width: 85px; margin-top: -28px; }
+
+    /* Guirlandes verticales façon Trafalgar Square */
+    .trafalgar-tree::after {
+      content: '';
+      position: absolute;
+      top: 26px;
+      width: 44px;
+      height: 145px;
+      background: repeating-linear-gradient(
+        to right,
+        transparent,
+        transparent 8px,
+        rgba(255, 224, 102, 0.9) 8px,
+        rgba(255, 224, 102, 0.9) 11px
+      );
+      clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+      pointer-events: none;
+    }
+
+    .lights-off .trafalgar-tree::after,
+    .lights-off .garland,
+    .lights-off .star {
+      opacity: 0.15;
+      box-shadow: none;
+      text-shadow: none;
+    }
+
+    .lights-off .chalet.open .stall-body {
+      box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.7);
+    }
+
+    .tree-trunk {
+      width: 20px;
+      height: 24px;
+      background: var(--wood-dark);
+    }
+
+    /* Cabine téléphonique rouge (K6) */
+    .phone-booth {
+      width: 58px;
+      height: 136px;
+      background: var(--uk-crimson);
+      border-radius: 18px 18px 2px 2px;
+      border: 2px solid var(--uk-crimson-dark);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 5px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.55);
+    }
+
+    .booth-crown {
+      font-size: 0.72rem;
+      line-height: 1;
+      color: var(--uk-gold-light);
+    }
+
+    .booth-sign {
+      background: var(--uk-white);
+      color: var(--uk-navy);
+      font-size: 0.44rem;
+      font-weight: 800;
+      padding: 1px 4px;
+      letter-spacing: 0.5px;
+      margin: 3px 0;
+      width: 100%;
+      text-align: center;
+    }
+
+    .booth-glass {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px;
+      width: 100%;
+      flex: 1;
+      background: var(--uk-crimson-dark);
+      padding: 3px;
+    }
+
+    .pane {
+      background: rgba(255, 232, 145, 0.85);
+      box-shadow: inset 0 0 6px rgba(229, 184, 11, 0.85);
+    }
+
+    /* Boîte aux lettres royale rouge (Royal Mail Pillar Box) */
+    .pillar-box {
+      position: relative;
+      width: 34px;
+      height: 68px;
+      background: var(--uk-crimson);
+      border: 2px solid var(--uk-crimson-dark);
+      border-radius: 14px 14px 3px 3px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 8px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    .pillar-snow {
+      position: absolute;
+      top: -4px;
+      width: 30px;
+      height: 7px;
+      background: var(--snow);
+      border-radius: 10px 10px 4px 4px;
+    }
+
+    .pillar-cypher {
+      font-size: 0.42rem;
+      font-weight: 900;
+      color: var(--uk-gold-light);
+      letter-spacing: 0.4px;
+      margin-top: 2px;
+    }
+
+    .pillar-slot {
+      width: 18px;
+      height: 4px;
+      background: #2b030a;
+      border: 1px solid var(--uk-gold);
+      margin-top: 6px;
+      border-radius: 1px;
+    }
+
+    /* Panneau clin d'œil Mind the Gap */
+    .mind-gap-sign {
+      background: var(--uk-navy);
+      color: var(--uk-white);
+      border: 2px solid var(--uk-crimson);
+      box-shadow: 0 0 0 1px var(--uk-gold);
+      padding: 4px 8px;
+      border-radius: 5px;
+      font-size: 0.58rem;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      margin-bottom: 14px;
+      text-transform: uppercase;
+    }
+
+    /* Chalets du marché */
+    .stalls-row {
+      position: absolute;
+      bottom: 86px;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      z-index: 20;
+      padding: 0 20px;
+      pointer-events: none;
+    }
+
+    .stalls-row .interactive {
+      pointer-events: auto;
+    }
+
+    .chalet {
+      position: relative;
+      width: 215px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Rouge-gorge (Robin) posé sur le toit du chalet central */
+    .robin-bird {
+      position: absolute;
+      top: -15px;
+      right: 36px;
+      font-size: 1.15rem;
+      z-index: 25;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+      animation: hop 2.8s ease-in-out infinite;
+    }
+
+    @keyframes hop {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .roof {
+      width: 235px;
+      height: 42px;
+      background: var(--uk-crimson);
+      clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+      position: relative;
+      z-index: 3;
+    }
+
+    .snow-cap {
+      position: absolute;
+      top: 0;
+      width: 100%;
+      height: 13px;
+      background: var(--snow);
+    }
+
+    .garland {
+      position: absolute;
+      bottom: 2px;
+      width: 100%;
+      height: 6px;
+      background: radial-gradient(circle, var(--uk-gold-light) 3px, transparent 4px);
+      background-size: 16px 6px;
+      animation: blink 1.6s infinite alternate;
+    }
+
+    @keyframes blink {
+      from { filter: brightness(0.75); }
+      to { filter: brightness(1.4); }
+    }
+
+    .sign {
+      width: 205px;
+      background: var(--uk-navy);
+      border: 2px solid var(--uk-gold);
+      color: var(--uk-white);
+      text-align: center;
+      font-size: 0.75rem;
+      font-weight: bold;
+      padding: 4px 6px;
+      position: relative;
+      z-index: 3;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stall-badge {
+      font-size: 0.58rem;
+      background: var(--uk-crimson);
+      color: var(--uk-gold-light);
+      border: 1px solid var(--uk-gold);
+      padding: 1px 5px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .chalet.open .stall-badge {
+      background: #14532d;
+      color: var(--uk-white);
+    }
+
+    /* Corps ouvrant du chalet */
+    .stall-body {
+      position: relative;
+      width: 205px;
+      height: 78px;
+      background: var(--stall-interior);
+      border-left: 3px solid var(--wood-dark);
+      border-right: 3px solid var(--wood-dark);
+      border-bottom: 4px solid var(--uk-crimson);
+      overflow: visible;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.75);
+      transition: box-shadow 0.35s ease;
+    }
+
+    .chalet.open .stall-body {
+      box-shadow:
+        inset 0 0 22px rgba(255, 224, 102, 0.45),
+        0 6px 18px rgba(229, 184, 11, 0.25);
+    }
+
+    /* Intérieur éclairé et étagères du chalet ouvert */
+    .stall-interior {
+      position: absolute;
+      inset: 0;
+      padding: 8px 10px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(255, 224, 102, 0.32), transparent 70%),
+        linear-gradient(to bottom, #3a1b0c, #241007);
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.3s ease, transform 0.35s ease;
+      z-index: 1;
+    }
+
+    .chalet.open .stall-interior {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .shelf-row {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      font-size: 1.15rem;
+      border-bottom: 2px solid rgba(229, 184, 11, 0.35);
+      padding-bottom: 2px;
+    }
+
+    .counter-items {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      font-size: 1.5rem;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
+    }
+
+    /* Volets latéraux qui s'écartent vers l'extérieur */
+    .side-shutter {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 50%;
+      background: repeating-linear-gradient(
+        to bottom,
+        var(--wood-light),
+        var(--wood-light) 14px,
+        var(--wood-dark) 14px,
+        var(--wood-dark) 16px
+      );
+      border: 1px solid var(--wood-dark);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .side-shutter.left {
+      left: 0;
+      transform-origin: left center;
+    }
+
+    .side-shutter.right {
+      right: 0;
+      transform-origin: right center;
+    }
+
+    .chalet.open .side-shutter.left {
+      transform: translateX(-82%) rotateY(-68deg);
+      opacity: 0.55;
+    }
+
+    .chalet.open .side-shutter.right {
+      transform: translateX(82%) rotateY(68deg);
+      opacity: 0.55;
+    }
+
+    /* Comptoir central qui s'abaisse à l'ouverture */
+    .counter-shutter {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        var(--wood-light),
+        var(--wood-light) 14px,
+        var(--wood-dark) 14px,
+        var(--wood-dark) 16px
+      );
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      font-size: 1.65rem;
+      box-shadow: inset 0 10px 20px rgba(255, 224, 102, 0.3);
+      transform-origin: bottom center;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+      z-index: 2;
+    }
+
+    .chalet.open .counter-shutter {
+      transform: rotateX(78deg) translateY(88%);
+      opacity: 0.2;
+      pointer-events: none;
+    }
+
+    /* Chaussée & Véhicules (Bus à impériale & Taxi noir) */
+    .road {
+      position: absolute;
+      bottom: 24px;
+      width: 100%;
+      height: 64px;
+      background: #232b38;
+      border-top: 3px solid var(--uk-white);
+      border-bottom: 3px solid var(--uk-navy);
+      z-index: 22;
+    }
+
+    .road-marking {
+      position: absolute;
+      top: 50%;
+      width: 100%;
+      height: 4px;
+      background: repeating-linear-gradient(
+        to right,
+        var(--uk-gold-light),
+        var(--uk-gold-light) 28px,
+        transparent 28px,
+        transparent 52px
+      );
+      transform: translateY(-50%);
+    }
+
+    /* Bus à impériale rouge */
+    .double-decker {
+      position: absolute;
+      bottom: 8px;
+      left: -220px;
+      width: 168px;
+      height: 86px;
+      background: var(--uk-crimson);
+      border: 2px solid var(--uk-crimson-dark);
+      border-radius: 10px 14px 4px 4px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+      z-index: 24;
+    }
+
+    .bus-destination {
+      position: absolute;
+      top: 5px;
+      right: 12px;
+      background: var(--uk-navy);
+      color: var(--uk-gold-light);
+      border: 1px solid var(--uk-gold);
+      font-size: 0.45rem;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 3px;
+      letter-spacing: 0.4px;
+    }
+
+    .bus-deck {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      padding: 0 10px;
+    }
+
+    .bus-deck.upper {
+      margin-top: 16px;
+    }
+
+    .bus-deck.lower {
+      margin-top: 8px;
+      grid-template-columns: repeat(3, 1fr) 1.2fr;
+    }
+
+    .bus-win {
+      height: 15px;
+      background: rgba(255, 232, 145, 0.88);
+      border: 1px solid var(--uk-crimson-dark);
+      border-radius: 2px;
+    }
+
+    .bus-door {
+      height: 22px;
+      background: rgba(180, 225, 255, 0.55);
+      border: 1px solid var(--uk-white);
+      border-radius: 2px;
+    }
+
+    .bus-stripe {
+      position: absolute;
+      top: 38px;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: var(--uk-white);
+    }
+
+    .wheel {
+      position: absolute;
+      bottom: -9px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #111;
+      border: 3px solid #cbd5e1;
+      box-shadow: inset 0 0 0 3px #475569;
+    }
+
+    .bus-wheel-back { left: 22px; }
+    .bus-wheel-front { right: 24px; }
+
+    /* Taxi anglais noir (Black Cab) */
+    .black-cab {
+      position: absolute;
+      bottom: 8px;
+      left: -140px;
+      width: 96px;
+      height: 44px;
+      z-index: 25;
+    }
+
+    .cab-roof {
+      position: relative;
+      width: 54px;
+      height: 18px;
+      margin-left: 18px;
+      background: var(--cab-black);
+      border-radius: 12px 14px 0 0;
+      border: 1px solid #334155;
+      border-bottom: none;
+    }
+
+    .cab-sign {
+      position: absolute;
+      top: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--uk-gold-light);
+      color: var(--uk-navy);
+      font-size: 0.42rem;
+      font-weight: 900;
+      padding: 0 4px;
+      border-radius: 2px;
+      border: 1px solid var(--uk-navy);
+    }
+
+    .cab-windows {
+      display: flex;
+      gap: 4px;
+      padding: 3px 5px 0;
+      height: 100%;
+    }
+
+    .cab-win {
+      flex: 1;
+      background: rgba(255, 232, 145, 0.85);
+      border-radius: 4px 6px 1px 1px;
+    }
+
+    .cab-body {
+      width: 100%;
+      height: 24px;
+      background: var(--cab-black);
+      border-radius: 8px 12px 4px 5px;
+      border: 1px solid #334155;
+      position: relative;
+    }
+
+    .cab-headlight {
+      position: absolute;
+      right: 2px;
+      top: 7px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--uk-gold-light);
+      box-shadow: 0 0 8px var(--uk-gold-light);
+    }
+
+    .cab-wheel-back { left: 12px; width: 18px; height: 18px; bottom: -7px; }
+    .cab-wheel-front { right: 12px; width: 18px; height: 18px; bottom: -7px; }
+
+    /* Animations de circulation */
+    .drive-bus {
+      animation: driveRightBus 11s linear forwards;
+    }
+
+    .drive-cab {
+      animation: driveRightCab 8s linear forwards;
+    }
+
+    @keyframes driveRightBus {
+      0% { left: -200px; }
+      100% { left: calc(100% + 60px); }
+    }
+
+    @keyframes driveRightCab {
+      0% { left: -130px; }
+      100% { left: calc(100% + 50px); }
+    }
+
+    /* Sol enneigé avant-plan */
+    .ground {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 26px;
+      background: linear-gradient(to bottom, var(--uk-white), #cbd9e8);
+      z-index: 26;
+    }
+
+    /* Canvas Neige */
+    #snow-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    /* Carte d'information */
+    .info-card {
+      position: fixed;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 90%;
+      max-width: 450px;
+      background: var(--uk-navy);
+      border: 2px solid var(--uk-crimson);
+      box-shadow: 0 0 0 2px var(--uk-gold), 0 10px 30px rgba(0, 0, 0, 0.75);
+      border-radius: 12px;
+      padding: 18px 22px;
+      z-index: 200;
+    }
+
+    .info-card.hidden {
+      display: none;
+    }
+
+    .info-card h2 {
+      color: var(--uk-gold-light);
+      font-size: 1.15rem;
+      margin-bottom: 8px;
+    }
+
+    .info-card p {
+      font-size: 0.95rem;
+      line-height: 1.45;
+      color: var(--uk-white);
+    }
+
+    .wish-box {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .wish-box.hidden {
+      display: none;
+    }
+
+    .wish-box input {
+      flex: 1;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--uk-gold);
+      background: var(--uk-white);
+      color: var(--uk-navy);
+      font-size: 0.88rem;
+    }
+
+    .wish-status {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: var(--uk-gold-light);
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      background: transparent;
+      border: none;
+      font-size: 1.1rem;
+      color: var(--uk-gold-light);
+    }
+
+    .close-btn:hover {
+      color: var(--uk-white);
+      background: transparent;
+    }
+  </style>
+</head>
+<body>
+  <header class="hud">
+    <h1>🇬🇧 London Winter Market</h1>
+    <div class="controls">
+      <button id="btn-stalls" title="Ouvrir ou fermer tous les chalets">🚪 Chalets : Open</button>
+      <button id="btn-traffic" title="Faire passer le bus et le taxi">🚌 Véhicules</button>
+      <button id="btn-snow" title="Changer l'intensité de la neige">❄️ Neige : Normale</button>
+      <button id="btn-lights" title="Allumer ou éteindre les illuminations">✨ Lumières : ON</button>
+      <button id="btn-music" title="Jouer un chant de Noël">🔔 Carillon : OFF</button>
+    </div>
+  </header>
+
+  <main class="scene" id="scene">
+    <!-- Ciel et lune -->
+    <div class="sky">
+      <div class="moon"></div>
+    </div>
+
+    <!-- Arrière-plan : Big Ben & Grande Roue -->
+    <div class="skyline">
+      <div class="big-ben interactive" data-title="Elizabeth Tower (Big Ben)" data-desc="L'horloge emblématique de Westminster veille sur le marché de Noël sous la neige londonienne. Cliquez pour faire sonner les cloches !">
+        <div class="spire"></div>
+        <div class="belfry"></div>
+        <div class="clock-face">
+          <div class="hand hour"></div>
+          <div class="hand minute"></div>
+        </div>
+        <div class="tower-body"></div>
+      </div>
+
+      <div class="ferris-wheel interactive" data-title="Winter Wonderland Wheel" data-desc="Une grande roue illuminée offrant une vue panoramique sur Hyde Park et les toits de Londres.">
+        <div class="wheel-rim" id="wheel-rim"></div>
+        <div class="wheel-stand"></div>
+      </div>
+    </div>
+
+    <!-- Plan intermédiaire : Sapin, Cabine Rouge, Boîte aux lettres & Panneau -->
+    <div class="midground">
+      <div class="trafalgar-tree interactive" data-title="Sapin de Trafalgar Square" data-desc="Offert chaque année par la ville d'Oslo depuis 1947 en remerciement du soutien britannique durant la Seconde Guerre mondiale. Décoré à la manière norvégienne avec des guirlandes verticales.">
+        <div class="star">★</div>
+        <div class="tree-tier tier-1"></div>
+        <div class="tree-tier tier-2"></div>
+        <div class="tree-tier tier-3"></div>
+        <div class="tree-trunk"></div>
+      </div>
+
+      <div class="mind-gap-sign interactive" data-title="Mind the Gap" data-desc="Célèbre message d'avertissement du métro de Londres (The Tube), ici détourné avec humour pour rappeler de faire attention aux plaques de verglas et aux flaques !">
+        MIND THE GAP
+      </div>
+
+      <div class="street-cluster">
+        <div class="phone-booth interactive" data-title="Red Telephone Box (K6)" data-desc="Dessinée par Sir Giles Gilbert Scott en 1935, cette cabine rouge vif est l'icône des rues de Londres.">
+          <div class="booth-crown">👑</div>
+          <div class="booth-sign">TELEPHONE</div>
+          <div class="booth-glass">
+            <div class="pane"></div><div class="pane"></div>
+            <div class="pane"></div><div class="pane"></div>
+          </div>
+        </div>
+
+        <div class="pillar-box interactive" data-wish="true" data-title="Royal Mail Pillar Box & Post to Lapland" data-desc="Les boîtes aux lettres rouges britanniques sont un symbole incontournable en décembre, particulièrement pour poster ses lettres de Noël vers la Laponie.">
+          <div class="pillar-snow"></div>
+          <div class="pillar-cypher">ROYAL MAIL</div>
+          <div class="pillar-slot"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Premier plan : Chalets du marché -->
+    <div class="stalls-row">
+      <article class="chalet interactive" data-chalet="true" data-title="Mulled Wine & Mince Pies" data-desc="Vin chaud épicé à la cannelle, clou de girofle et orange, accompagné de mince pies (tartelettes aux fruits secs et épices).">
+        <div class="roof">
+          <div class="snow-cap"></div>
+          <div class="garland"></div>
+        </div>
+        <div class="sign">
+          <span>🍷 Mulled Wine</span>
+          <span class="stall-badge">Closed</span>
+        </div>
+        <div class="stall-body">
+          <div class="stall-interior">
+            <div class="shelf-row">
+              <span>🫙</span><span>✨</span><span>🫙</span>
+            </div>
+            <div class="counter-items">
+              <span class="item">🍷</span>
+              <span class="item">🥧</span>
+              <span class="item">🍊</span>
+            </div>
+          </div>
+          <div class="counter-shutter">
+            <span class="item">🍷</span>
+            <span class="item">🥧</span>
+            <span class="item">🍊</span>
+          </div>
+          <div class="side-shutter left"></div>
+          <div class="side-shutter right"></div>
+        </div>
+      </article>
+
+      <article class="chalet interactive" data-chalet="true" data-title="Pudding, Hot Chocolate & Robin" data-desc="Christmas Pudding flambé aux fruits secs, chocolat chaud aux guimauves et sucre d'orge — sous l'œil d'un rouge-gorge (robin), oiseau emblématique des cartes de Noël anglaises.">
+        <div class="robin-bird" title="Christmas Robin">🐦</div>
+        <div class="roof">
+          <div class="snow-cap"></div>
+          <div class="garland"></div>
+        </div>
+        <div class="sign">
+          <span>🍮 Pudding & Choc</span>
+          <span class="stall-badge">Closed</span>
+        </div>
+        <div class="stall-body">
+          <div class="stall-interior">
+            <div class="shelf-row">
+              <span>🫙</span><span>🕯️</span><span>🫙</span>
+            </div>
+            <div class="counter-items">
+              <span class="item">🍮</span>
+              <span class="item">☕</span>
+              <span class="item">🍬</span>
+            </div>
+          </div>
+          <div class="counter-shutter">
+            <span class="item">🍮</span>
+            <span class="item">☕</span>
+            <span class="item">🍬</span>
+          </div>
+          <div class="side-shutter left"></div>
+          <div class="side-shutter right"></div>
+        </div>
+      </article>
+
+      <article class="chalet interactive" data-chalet="true" data-title="Christmas Crackers & Jumpers" data-desc="Les célèbres crackers qui claquent à table, les pulls de Noël kitsch (Christmas Jumpers) et les spécialités salées comme les Pigs in Blankets et le Fish & Chips.">
+        <div class="roof">
+          <div class="snow-cap"></div>
+          <div class="garland"></div>
+        </div>
+        <div class="sign">
+          <span>🎄 Crackers & More</span>
+          <span class="stall-badge">Closed</span>
+        </div>
+        <div class="stall-body">
+          <div class="stall-interior">
+            <div class="shelf-row">
+              <span>🎁</span><span>🎀</span><span>🎁</span>
+            </div>
+            <div class="counter-items">
+              <span class="item">🧨</span>
+              <span class="item">🧥</span>
+              <span class="item">🌭</span>
+            </div>
+          </div>
+          <div class="counter-shutter">
+            <span class="item">🧨</span>
+            <span class="item">🧥</span>
+            <span class="item">🌭</span>
+          </div>
+          <div class="side-shutter left"></div>
+          <div class="side-shutter right"></div>
+        </div>
+      </article>
+    </div>
+
+    <!-- Chaussée avec Bus à impériale & Taxi anglais -->
+    <div class="road">
+      <div class="road-marking"></div>
+
+      <div class="double-decker interactive" id="london-bus" data-title="London Double-Decker Bus" data-desc="Le célèbre bus à impériale rouge qui traverse les rues illuminées de Londres pendant les fêtes d'hiver.">
+        <div class="bus-destination">WINTER MARKET</div>
+        <div class="bus-deck upper">
+          <div class="bus-win"></div>
+          <div class="bus-win"></div>
+          <div class="bus-win"></div>
+          <div class="bus-win"></div>
+        </div>
+        <div class="bus-stripe"></div>
+        <div class="bus-deck lower">
+          <div class="bus-win"></div>
+          <div class="bus-win"></div>
+          <div class="bus-win"></div>
+          <div class="bus-door"></div>
+        </div>
+        <div class="wheel bus-wheel-back"></div>
+        <div class="wheel bus-wheel-front"></div>
+      </div>
+
+      <div class="black-cab interactive" id="london-cab" data-title="London Black Cab" data-desc="Le légendaire taxi noir londonien (Hackney carriage), réputé pour son rayon de braquage court et la connaissance approfondie des rues de la capitale par ses chauffeurs.">
+        <div class="cab-roof">
+          <div class="cab-sign">TAXI</div>
+          <div class="cab-windows">
+            <div class="cab-win"></div>
+            <div class="cab-win"></div>
+          </div>
+        </div>
+        <div class="cab-body">
+          <div class="cab-headlight"></div>
+        </div>
+        <div class="wheel cab-wheel-back"></div>
+        <div class="wheel cab-wheel-front"></div>
+      </div>
+    </div>
+
+    <!-- Sol enneigé -->
+    <div class="ground"></div>
+
+    <!-- Canvas pour la neige -->
+    <canvas id="snow-canvas"></canvas>
+  </main>
+
+  <!-- Modale d'information au clic -->
+  <aside class="info-card hidden" id="info-card">
+    <button class="close-btn" id="close-card" aria-label="Fermer">✕</button>
+    <h2 id="card-title">Titre</h2>
+    <p id="card-desc">Description</p>
+    <div class="wish-box hidden" id="wish-box">
+      <input type="text" id="wish-input" placeholder="Écris un vœu pour la Laponie...">
+      <button id="btn-send-wish" type="button">Poster</button>
+    </div>
+    <p class="wish-status hidden" id="wish-status"></p>
+  </aside>
+
+  <script>
+    // --- 1. Génération des capsules de la Grande Roue ---
+    const wheelRim = document.getElementById('wheel-rim');
+    const capsuleCount = 16;
+
+    for (let i = 0; i < capsuleCount; i++) {
+      const angle = (i / capsuleCount) * 2 * Math.PI;
+      const capsule = document.createElement('div');
+      capsule.className = 'capsule';
+      const x = 50 + 50 * Math.cos(angle);
+      const y = 50 + 50 * Math.sin(angle);
+      capsule.style.left = `${x}%`;
+      capsule.style.top = `${y}%`;
+      wheelRim.appendChild(capsule);
+    }
+
+    // --- 2. Animation de neige en Canvas ---
+    const canvas = document.getElementById('snow-canvas');
+    const ctx = canvas.getContext('2d');
+
+    let width = (canvas.width = window.innerWidth);
+    let height = (canvas.height = window.innerHeight);
+
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+
+    const snowLevels = [
+      { label: 'Légère', count: 60, speed: 0.8 },
+      { label: 'Normale', count: 150, speed: 1.5 },
+      { label: 'Tempête', count: 350, speed: 2.8 }
+    ];
+    let currentSnowIndex = 1;
+    let snowflakes = [];
+
+    function initSnow(count) {
+      snowflakes = Array.from({ length: count }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 3 + 1,
+        drift: Math.random() * 1 - 0.5
+      }));
+    }
+
+    function animateSnow() {
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = 'rgba(247, 249, 252, 0.88)';
+      ctx.beginPath();
+
+      const speedFactor = snowLevels[currentSnowIndex].speed;
+
+      for (const flake of snowflakes) {
+        ctx.moveTo(flake.x, flake.y);
+        ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+
+        flake.y += (flake.r * 0.4 + 0.5) * speedFactor;
+        flake.x += flake.drift;
+
+        if (flake.y > height) {
+          flake.y = -5;
+          flake.x = Math.random() * width;
+        }
+        if (flake.x > width) flake.x = 0;
+        if (flake.x < 0) flake.x = width;
+      }
+
+      ctx.fill();
+      requestAnimationFrame(animateSnow);
+    }
+
+    initSnow(snowLevels[currentSnowIndex].count);
+    animateSnow();
+
+    document.getElementById('btn-snow').addEventListener('click', (e) => {
+      currentSnowIndex = (currentSnowIndex + 1) % snowLevels.length;
+      const level = snowLevels[currentSnowIndex];
+      e.target.textContent = `❄️ Neige : ${level.label}`;
+      initSnow(level.count);
+    });
+
+    // --- 3. Interrupteur des illuminations ---
+    let lightsOn = true;
+    document.getElementById('btn-lights').addEventListener('click', (e) => {
+      lightsOn = !lightsOn;
+      document.getElementById('scene').classList.toggle('lights-off', !lightsOn);
+      e.target.textContent = lightsOn ? '✨ Lumières : ON' : '✨ Lumières : OFF';
+    });
+
+    // --- 4. Ouverture / fermeture des chalets ---
+    const chalets = document.querySelectorAll('.chalet[data-chalet="true"]');
+    const btnStalls = document.getElementById('btn-stalls');
+
+    function setChaletState(chalet, isOpen) {
+      chalet.classList.toggle('open', isOpen);
+      const badge = chalet.querySelector('.stall-badge');
+      if (badge) {
+        badge.textContent = isOpen ? 'Open' : 'Closed';
+      }
+      syncStallsButton();
+    }
+
+    function syncStallsButton() {
+      const allOpen = Array.from(chalets).every((c) => c.classList.contains('open'));
+      btnStalls.textContent = allOpen ? '🚪 Chalets : Closed' : '🚪 Chalets : Open';
+    }
+
+    btnStalls.addEventListener('click', () => {
+      const allOpen = Array.from(chalets).every((c) => c.classList.contains('open'));
+      chalets.forEach((chalet) => setChaletState(chalet, !allOpen));
+    });
+
+    // --- 5. Circulation du Bus à impériale & du Taxi noir ---
+    const londonBus = document.getElementById('london-bus');
+    const londonCab = document.getElementById('london-cab');
+
+    function triggerTraffic() {
+      londonBus.classList.remove('drive-bus');
+      londonCab.classList.remove('drive-cab');
+      void londonBus.offsetWidth;
+      void londonCab.offsetWidth;
+
+      londonBus.classList.add('drive-bus');
+      setTimeout(() => {
+        londonCab.classList.add('drive-cab');
+      }, 2400);
+    }
+
+    document.getElementById('btn-traffic').addEventListener('click', triggerTraffic);
+    setTimeout(triggerTraffic, 900);
+
+    // --- 6. Interactions avec les stands, monuments et véhicules ---
+    const infoCard = document.getElementById('info-card');
+    const cardTitle = document.getElementById('card-title');
+    const cardDesc = document.getElementById('card-desc');
+    const wishBox = document.getElementById('wish-box');
+    const wishInput = document.getElementById('wish-input');
+    const wishStatus = document.getElementById('wish-status');
+
+    document.querySelectorAll('.interactive').forEach((el) => {
+      el.addEventListener('click', () => {
+        if (el.dataset.chalet === 'true') {
+          const isOpen = el.classList.contains('open');
+          setChaletState(el, !isOpen);
+        }
+
+        cardTitle.textContent = el.dataset.title;
+        cardDesc.textContent = el.dataset.desc;
+
+        if (el.dataset.wish === 'true') {
+          wishBox.classList.remove('hidden');
+        } else {
+          wishBox.classList.add('hidden');
+          wishStatus.classList.add('hidden');
+        }
+
+        infoCard.classList.remove('hidden');
+
+        if (el.classList.contains('big-ben')) {
+          playWestminsterChime();
+        }
+      });
+    });
+
+    document.getElementById('btn-send-wish').addEventListener('click', () => {
+      const text = wishInput.value.trim();
+      wishStatus.classList.remove('hidden');
+      wishStatus.textContent = text
+        ? `✉️ Vœu posté pour la Laponie : « ${text} »`
+        : '✉️ Carte postale de Noël glissée dans la boîte !';
+      wishInput.value = '';
+    });
+
+    document.getElementById('close-card').addEventListener('click', () => {
+      infoCard.classList.add('hidden');
+    });
+
+    // --- 7. Audio synthétisé (Web Audio API) ---
+    let audioCtx = null;
+    let musicInterval = null;
+    let isPlaying = false;
+
+    function playNote(freq, duration, delay = 0) {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+
+      gain.gain.setValueAtTime(0.15, audioCtx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(audioCtx.currentTime + delay);
+      osc.stop(audioCtx.currentTime + delay + duration);
+    }
+
+    function playWestminsterChime() {
+      playNote(329.63, 0.7, 0);
+      playNote(261.63, 0.7, 0.6);
+      playNote(293.66, 0.7, 1.2);
+      playNote(196.00, 1.2, 1.8);
+    }
+
+    const melody = [
+      [261.63, 0.4], [349.23, 0.4], [349.23, 0.2], [392.00, 0.2], [349.23, 0.2], [329.63, 0.2],
+      [293.66, 0.4], [293.66, 0.4], [293.66, 0.4], [392.00, 0.4], [392.00, 0.2], [440.00, 0.2],
+      [392.00, 0.2], [349.23, 0.2], [329.63, 0.4], [261.63, 0.4]
+    ];
+
+    document.getElementById('btn-music').addEventListener('click', (e) => {
+      isPlaying = !isPlaying;
+      e.target.textContent = isPlaying ? '🔔 Carillon : ON' : '🔔 Carillon : OFF';
+
+      if (isPlaying) {
+        let step = 0;
+        musicInterval = setInterval(() => {
+          const [freq, dur] = melody[step % melody.length];
+          playNote(freq, dur + 0.15);
+          step++;
+        }, 420);
+      } else {
+        clearInterval(musicInterval);
+      }
+    });
+  </script>
+</body>
+</html>
